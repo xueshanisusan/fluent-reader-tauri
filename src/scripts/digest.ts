@@ -1,7 +1,7 @@
 // Pure logic for the Daily Digest: which unread articles to surface, and how to
 // order a fetched set back into the picked sequence. No IO here — kept pure so
 // it's unit-testable without a store or the backend.
-import type { Item } from "./db-bridge";
+import type { DigestCandidate } from "./db-bridge";
 import {
   DigestOrder,
   DIGEST_CONFIG_DEFAULT,
@@ -44,7 +44,7 @@ export function reorderByIds<T extends { iid: number }>(
 // the Newest branch — the single place implementing "unrecognized → Newest".
 // Used both for the selection tie-break (via makeComparator below) and,
 // directly, for the final display sort — which never considers notify.
-function byDate(order: DigestOrder): (a: Item, b: Item) => number {
+function byDate(order: DigestOrder): (a: DigestCandidate, b: DigestCandidate) => number {
   if (order === DigestOrder.Oldest) {
     return (a, b) => a.dateMs - b.dateMs || a.iid - b.iid;
   }
@@ -55,7 +55,7 @@ function byDate(order: DigestOrder): (a: Item, b: Item) => number {
 // rule), then by date/iid per `order` — a total order so selection is
 // deterministic (stable tests, stable digests). Selection-only: the final
 // display order never considers notify (see byDate).
-function makeComparator(order: DigestOrder): (a: Item, b: Item) => number {
+function makeComparator(order: DigestOrder): (a: DigestCandidate, b: DigestCandidate) => number {
   const byDateCmp = byDate(order);
   return (a, b) => {
     if (a.notify !== b.notify) return a.notify ? -1 : 1;
@@ -76,7 +76,7 @@ function shuffle<T>(arr: T[], rng: () => number): T[] {
 // Order a bucket's items before they're consumed by the base/fill passes.
 // Random keeps notify-flagged items in front (still selected preferentially)
 // and shuffles the rest; anything else sorts by makeComparator.
-function orderBucket(items: Item[], order: DigestOrder, rng: () => number): Item[] {
+function orderBucket(items: DigestCandidate[], order: DigestOrder, rng: () => number): DigestCandidate[] {
   if (order === DigestOrder.Random) {
     const notified = items.filter(it => it.notify);
     const rest = shuffle(
@@ -100,7 +100,7 @@ function orderBucket(items: Item[], order: DigestOrder, rng: () => number): Item
  * normal feed.
  */
 export function selectDigest(
-  unread: Item[],
+  unread: DigestCandidate[],
   groupOf: (sourceId: number) => number | null,
   weights: DigestWeights,
   config: DigestConfig,
@@ -111,7 +111,7 @@ export function selectDigest(
   if (size <= 0 || unread.length === 0) return [];
 
   // Bucket items by group (or the ungrouped sentinel), each ordered per `order`.
-  const buckets = new Map<number, Item[]>();
+  const buckets = new Map<number, DigestCandidate[]>();
   for (const it of unread) {
     const key = groupOf(it.sourceId) ?? UNGROUPED_BUCKET;
     const arr = buckets.get(key);
@@ -135,7 +135,7 @@ export function selectDigest(
   // The next eligible item in a bucket (respecting the per-source cap and the
   // moving cursor), without consuming it. Re-checks the cap each call, so an
   // item that became capped after a sibling was picked is skipped.
-  const peek = (key: number): Item | null => {
+  const peek = (key: number): DigestCandidate | null => {
     const arr = buckets.get(key)!;
     let i = cursor.get(key) ?? 0;
     while (i < arr.length) {

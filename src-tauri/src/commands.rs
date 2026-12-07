@@ -184,6 +184,15 @@ pub async fn items_list(
 }
 
 #[tauri::command]
+pub async fn items_digest_candidates(
+    state: State<'_, AppState>,
+) -> Result<Vec<DigestCandidate>, DigestError> {
+    repo::items::digest_candidates(&state.pool)
+        .await
+        .map_err(|e| DigestError::Db { message: e.to_string() })
+}
+
+#[tauri::command]
 pub async fn items_by_ids(
     state: State<'_, AppState>,
     ids: Vec<i64>,

@@ -83,6 +83,12 @@ export interface Item {
   guid: string | null;
 }
 
+// The subset of Item the digest selection reads (mirrors models.rs).
+export type DigestCandidate = Pick<
+  Item,
+  "iid" | "sourceId" | "dateMs" | "notify"
+>;
+
 export interface NewItem {
   sourceId: number;
   title: string;
@@ -201,6 +207,9 @@ export const items = {
       limit: filter.limit ?? 50,
       offset: filter.offset ?? 0,
     }),
+  // Every unread, non-hidden item, reduced to what the digest selection needs.
+  digestCandidates: () =>
+    invoke<DigestCandidate[]>("items_digest_candidates"),
   // Fetch items by an explicit set of iids (the frozen daily digest). Backend
   // returns matches in arbitrary order; callers reorder by their iid sequence.
   byIds: (ids: number[]) => invoke<Item[]>("items_by_ids", { ids }),

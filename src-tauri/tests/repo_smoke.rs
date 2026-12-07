@@ -546,3 +546,42 @@ async fn items_by_ids_fetches_requested_and_tolerates_gaps() {
     let ids: std::collections::HashSet<i64> = got.iter().map(|i| i.iid).collect();
     assert!(ids.contains(&one) && ids.contains(&three));
 }
+
+#[tokio::test]
+async fn digest_candidates_cover_the_whole_unread_backlog() {
+    let pool = db::open_memory().await.expect("open in-memory db");
+    let src = repo::sources::create(
+        &pool,
+        NewSource {
+            url: "https://example.com/busy.xml".into(),
+            name: "Busy".into(),
+            icon_url: None,
+            group_id: None,
+            open_target: None,
+            fetch_frequency: None,
+            text_dir: None,
+        },
+    )
+    .await
+    .unwrap();
+
+    let batch: Vec<NewItem> = (0..1200)
+        .map(|n| NewItem {
+            source_id: src.sid,
+            title: format!("item {n}"),
+            link: format!("https://example.com/{n}"),
+            date_ms: n,
+            has_read: n == 1,
+            hidden: n == 2,
+            ..Default::default()
+        })
+        .collect();
+    repo::items::insert_many(&pool, batch).await.unwrap();
+
+    let candidates = repo::items::digest_candidates(&pool).await.unwrap();
+    assert_eq!(candidates.len(), 1198, "read and hidden items are excluded");
+    assert!(
+        candidates.iter().any(|c| c.date_ms == 0),
+        "the oldest unread item is still a candidate"
+    );
+}

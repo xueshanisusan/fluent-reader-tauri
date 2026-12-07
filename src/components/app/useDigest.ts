@@ -5,11 +5,6 @@ import { settings } from "../../scripts/settings-bridge"
 import { selectDigest, reorderByIds, todayKey } from "../../scripts/digest"
 import type { MarkKind } from "../../scripts/service-bridge"
 
-// How many recent unread articles the selection algorithm considers. Bounded so
-// a user with a huge backlog still gets a fast, representative pick (the digest
-// is "catch the best of the recent unread", not "scan everything").
-const CANDIDATE_LIMIT = 1000
-
 export interface UseDigestOptions {
     // The digest only generates/loads while its sidebar entry is selected.
     active: boolean
@@ -68,10 +63,10 @@ export function useDigest(opts: UseDigestOptions): UseDigest {
         return s ? s.groupId : null
     }, [])
 
-    // Run the selection algorithm over the most recent unread articles.
+    // Run the selection algorithm over every unread article.
     const generate = React.useCallback(async (): Promise<number[]> => {
         const [unread, weights, config] = await Promise.all([
-            itemsApi.list({ hasRead: false, hidden: false, limit: CANDIDATE_LIMIT }),
+            itemsApi.digestCandidates(),
             settings.get("digestWeights"),
             settings.get("digestConfig"),
         ])

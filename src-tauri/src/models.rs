@@ -65,6 +65,17 @@ pub struct Item {
     pub guid: Option<String>,
 }
 
+// The only item fields the daily digest's selection looks at. Kept narrow so
+// every unread article can be considered without shipping its body over IPC.
+#[derive(Debug, Clone, Serialize, FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct DigestCandidate {
+    pub iid: i64,
+    pub source_id: i64,
+    pub date_ms: i64,
+    pub notify: bool,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewSource {

@@ -489,6 +489,17 @@ pub mod items {
     // The row order is NOT constrained — SQLite returns `IN (...)` matches in
     // arbitrary order — so the caller reorders by its stored iid sequence. Rows
     // for iids that no longer exist (e.g. a deleted source) are simply absent.
+    pub async fn digest_candidates(pool: &SqlitePool) -> sqlx::Result<Vec<DigestCandidate>> {
+        // Deliberately no LIMIT: a newest-N cut would keep older unread items of
+        // slow-moving groups out of the digest entirely.
+        sqlx::query_as(
+            "SELECT iid, source_id, date_ms, notify FROM items \
+             WHERE has_read = 0 AND hidden = 0",
+        )
+        .fetch_all(pool)
+        .await
+    }
+
     pub async fn list_by_ids(pool: &SqlitePool, ids: &[i64]) -> sqlx::Result<Vec<Item>> {
         if ids.is_empty() {
             return Ok(Vec::new());
