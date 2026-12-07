@@ -1,0 +1,23 @@
+.btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+.btn:hover {
+    color: var(--text-primary);
+    background: var(--bg-row-hover);
+}
+
+.btn.active {
+    color: var(--accent);
+}

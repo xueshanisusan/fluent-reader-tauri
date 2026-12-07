@@ -27,6 +27,8 @@ export interface ItemListProps {
     // Opens the right-click menu for a row at the cursor. Absent → no menu.
     onContextMenu?: (item: Item, x: number, y: number) => void
     onSelect: (it: Item) => void
+    // Extra per-row control (the digest's downvote toggle). Absent → none.
+    renderAction?: (item: Item) => React.ReactNode
 }
 
 function containerClass(viewMode: ViewType): string {
@@ -45,6 +47,7 @@ export function ItemList(props: ItemListProps): React.ReactElement {
         searchQuery,
         onContextMenu,
         onSelect,
+        renderAction,
     } = props
     const configs = listViewConfigs ?? ViewConfigs.ShowCover
     const query = searchQuery ?? ""
@@ -63,6 +66,7 @@ export function ItemList(props: ItemListProps): React.ReactElement {
                                 query={query}
                                 onContextMenu={onContextMenu}
                                 onSelect={onSelect}
+                                action={renderAction?.(it)}
                             />
                         )
                     case ViewType.List:
@@ -76,6 +80,7 @@ export function ItemList(props: ItemListProps): React.ReactElement {
                                 query={query}
                                 onContextMenu={onContextMenu}
                                 onSelect={onSelect}
+                                action={renderAction?.(it)}
                             />
                         )
                     case ViewType.Magazine:
@@ -88,6 +93,7 @@ export function ItemList(props: ItemListProps): React.ReactElement {
                                 query={query}
                                 onContextMenu={onContextMenu}
                                 onSelect={onSelect}
+                                action={renderAction?.(it)}
                             />
                         )
                     case ViewType.Cards:
@@ -102,6 +108,7 @@ export function ItemList(props: ItemListProps): React.ReactElement {
                                 query={query}
                                 onContextMenu={onContextMenu}
                                 onSelect={onSelect}
+                                action={renderAction?.(it)}
                             />
                         )
                 }
@@ -120,6 +127,7 @@ interface RowProps {
     query?: string
     onContextMenu?: (item: Item, x: number, y: number) => void
     onSelect: (it: Item) => void
+    action?: React.ReactNode
 }
 
 // Shared right-click handler: suppress the native menu and forward the row's
@@ -181,6 +189,7 @@ function ListRow(props: RowProps): React.ReactElement {
                     starred={item.starred}
                     hasRead={item.hasRead}
                     dateMs={item.dateMs}
+                    action={props.action}
                 />
                 <h3 className={styles.listTitle}>
                     <Highlights text={item.title} query={query} />
@@ -231,6 +240,7 @@ function CompactRow(props: RowProps): React.ReactElement {
                     </span>
                 )}
             </div>
+            {props.action}
             <span className={styles.compactTime}>
                 {formatRelative(item.dateMs)}
             </span>
@@ -278,6 +288,7 @@ function CardsRow(props: RowProps): React.ReactElement {
                 starred={item.starred}
                 hasRead={item.hasRead}
                 dateMs={item.dateMs}
+                action={props.action}
             />
             <h3 className={styles.cardTitle}>
                 <Highlights text={item.title} query={query} />
@@ -343,6 +354,7 @@ function MagazineRow(props: RowProps): React.ReactElement {
                     hasRead={item.hasRead}
                     dateMs={item.dateMs}
                     showCreator
+                    action={props.action}
                 />
             </div>
         </div>

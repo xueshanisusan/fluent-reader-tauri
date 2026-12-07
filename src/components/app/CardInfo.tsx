@@ -15,6 +15,8 @@ export interface CardInfoProps {
     // card) can override the default .info margin without editing this shared
     // module. Cards pass nothing, so their rendering is unchanged.
     className?: string
+    // Extra control placed just left of the time (the digest's downvote).
+    action?: React.ReactNode
 }
 
 // Mirrors the original Fluent Reader's CardInfo (src/components/cards/info.tsx):
@@ -30,6 +32,7 @@ export function CardInfo(props: CardInfoProps): React.ReactElement {
         showCreator,
         hideTime,
         className,
+        action,
     } = props
     const [iconOk, setIconOk] = React.useState(true)
 
@@ -51,6 +54,7 @@ export function CardInfo(props: CardInfoProps): React.ReactElement {
             </span>
             {starred && <span className={styles.starred} aria-label="Starred" />}
             {!hasRead && <span className={styles.unread} aria-label="Unread" />}
+            {action && <span className={styles.action}>{action}</span>}
             {!hideTime && (
                 <span className={styles.time}>{formatRelative(dateMs)}</span>
             )}

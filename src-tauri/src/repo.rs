@@ -775,3 +775,72 @@ pub mod items {
         Ok((inserted, skipped, mask))
     }
 }
+
+pub mod downvotes {
+    use super::*;
+
+    // Mark or unmark one article. Marking twice keeps the first timestamp, so an
+    // article counts once. Returns false if the item doesn't exist.
+    pub async fn set(
+        pool: &SqlitePool,
+        iid: i64,
+        downvoted: bool,
+        now_ms: i64,
+    ) -> sqlx::Result<bool> {
+        let key: Option<(i64, String)> =
+            sqlx::query_as("SELECT source_id, link FROM items WHERE iid = ?")
+                .bind(iid)
+                .fetch_optional(pool)
+                .await?;
+        let Some((source_id, link)) = key else {
+            return Ok(false);
+        };
+        let sql = if downvoted {
+            "INSERT OR IGNORE INTO source_downvotes (source_id, item_link, created_ms) \
+             VALUES (?, ?, ?)"
+        } else {
+            "DELETE FROM source_downvotes WHERE source_id = ? AND item_link = ?"
+        };
+        let mut q = sqlx::query(sql).bind(source_id).bind(link);
+        if downvoted {
+            q = q.bind(now_ms);
+        }
+        q.execute(pool).await?;
+        Ok(true)
+    }
+
+    // Which of these items are currently downvoted.
+    pub async fn marked(pool: &SqlitePool, ids: &[i64]) -> sqlx::Result<Vec<i64>> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let placeholders = vec!["?"; ids.len()].join(", ");
+        let sql = format!(
+            "SELECT i.iid FROM items i \
+             JOIN source_downvotes d ON d.source_id = i.source_id AND d.item_link = i.link \
+             WHERE i.iid IN ({placeholders})"
+        );
+        let mut q = sqlx::query_scalar::<_, i64>(&sql);
+        for id in ids {
+            q = q.bind(id);
+        }
+        q.fetch_all(pool).await
+    }
+
+    // Downvotes per source cast at or after `since_ms`, most downvoted first.
+    pub async fn stats(pool: &SqlitePool, since_ms: i64) -> sqlx::Result<Vec<DownvoteStat>> {
+        sqlx::query_as(
+            "SELECT s.sid AS source_id, s.name AS source_name, g.name AS group_name, \
+                    COUNT(*) AS count \
+             FROM source_downvotes d \
+             JOIN sources s ON s.sid = d.source_id \
+             LEFT JOIN groups g ON g.gid = s.group_id \
+             WHERE d.created_ms >= ? \
+             GROUP BY s.sid \
+             ORDER BY count DESC, s.name COLLATE NOCASE, s.sid",
+        )
+        .bind(since_ms)
+        .fetch_all(pool)
+        .await
+    }
+}

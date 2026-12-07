@@ -28,6 +28,7 @@ import { UNGROUPED_BUCKET } from "../../scripts/digest"
 import { service, describeSyncError } from "../../scripts/service-bridge"
 import { setTheme } from "../../scripts/theme"
 import { openExternal } from "../../scripts/shell-bridge"
+import { DownvoteStats } from "./DownvoteStats"
 import pkg from "../../../package.json"
 import styles from "./SettingsModal.module.css"
 
@@ -58,6 +59,7 @@ type Tab =
     | "subscriptions"
     | "services"
     | "digest"
+    | "downvotes"
     | "translation"
     | "about"
 
@@ -83,6 +85,7 @@ const PIVOT_ITEMS: Array<{ value: Tab; label: string }> = [
     { value: "subscriptions", label: "Subscriptions" },
     { value: "services", label: "Services" },
     { value: "digest", label: "Digest" },
+    { value: "downvotes", label: "Downvotes" },
     { value: "translation", label: "Translation" },
     { value: "about", label: "About" },
 ]
@@ -1062,6 +1065,8 @@ export function SettingsModal(props: SettingsModalProps): React.ReactElement | n
                                 </div>
                             </div>
                         </div>
+                    ) : tab === "downvotes" ? (
+                        <DownvoteStats />
                     ) : tab === "translation" ? (
                         <div className={styles.section}>
                             <div className={styles.field}>

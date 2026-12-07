@@ -190,6 +190,25 @@ pub enum DigestError {
     Db { message: String },
 }
 
+#[derive(Debug, Clone, Serialize, thiserror::Error)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum DownvoteError {
+    #[error("db: {message}")]
+    Db { message: String },
+    #[error("item {iid} not found")]
+    ItemNotFound { iid: i64 },
+}
+
+// One row of the downvote tally.
+#[derive(Debug, Clone, Serialize, FromRow)]
+#[serde(rename_all = "camelCase")]
+pub struct DownvoteStat {
+    pub source_id: i64,
+    pub source_name: String,
+    pub group_name: Option<String>,
+    pub count: i64,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum TranslationError {

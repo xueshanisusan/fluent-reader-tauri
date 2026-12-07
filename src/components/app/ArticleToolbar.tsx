@@ -1,6 +1,7 @@
 import * as React from "react"
 import type { Item } from "../../scripts/db-bridge"
 import type { TranslationTarget } from "../../scripts/settings-bridge"
+import { DownvoteButton } from "./DownvoteButton"
 import styles from "./ArticleToolbar.module.css"
 
 export interface ArticleToolbarProps {
@@ -12,6 +13,9 @@ export interface ArticleToolbarProps {
     onToggleHidden: () => void
     onOpenInBrowser: () => void
     onClose?: () => void
+    // Digest only: the button shows when onToggleDownvote is provided.
+    downvoted?: boolean
+    onToggleDownvote?: () => void
     // Translation (shown only when a translation provider is enabled). translated
     // = currently showing the translated text; translating = a request is in
     // flight (button disabled + spinner).
@@ -41,6 +45,8 @@ export function ArticleToolbar(
         onToggleHidden,
         onOpenInBrowser,
         onClose,
+        downvoted,
+        onToggleDownvote,
         translateEnabled,
         translating,
         translated,
@@ -96,6 +102,12 @@ export function ArticleToolbar(
                 title={item.hidden ? "Unhide" : "Hide"}>
                 {item.hidden ? <EyeIcon /> : <EyeOffIcon />}
             </button>
+            {onToggleDownvote && (
+                <DownvoteButton
+                    active={!!downvoted}
+                    onToggle={onToggleDownvote}
+                />
+            )}
             {showTargetPicker && (
                 <select
                     className={styles.langSelect}

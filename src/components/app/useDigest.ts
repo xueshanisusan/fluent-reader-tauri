@@ -1,5 +1,10 @@
 import * as React from "react"
-import { items as itemsApi, type Item, type Source } from "../../scripts/db-bridge"
+import {
+    items as itemsApi,
+    downvotes as downvotesApi,
+    type Item,
+    type Source,
+} from "../../scripts/db-bridge"
 import { openExternal } from "../../scripts/shell-bridge"
 import { settings } from "../../scripts/settings-bridge"
 import { selectDigest, reorderByIds, todayKey } from "../../scripts/digest"
@@ -32,6 +37,9 @@ export interface UseDigest {
     onSetHiddenItem: (item: Item, hidden: boolean) => Promise<void>
     onToggleRead: () => Promise<void>
     onToggleStar: () => Promise<void>
+    // iids in the digest the user has downvoted.
+    downvoted: ReadonlySet<number>
+    onToggleDownvote: (item: Item) => Promise<void>
     // Rebuild the digest from scratch (ignores today's frozen snapshot).
     regenerate: () => Promise<void>
 }
@@ -42,6 +50,9 @@ export function useDigest(opts: UseDigestOptions): UseDigest {
     const [loading, setLoading] = React.useState(false)
     const [error, setError] = React.useState<string | null>(null)
     const [selectedItem, setSelectedItem] = React.useState<Item | null>(null)
+    const [downvoted, setDownvoted] = React.useState<ReadonlySet<number>>(
+        () => new Set()
+    )
 
     const cancelledRef = React.useRef(false)
     React.useEffect(() => {
@@ -74,8 +85,12 @@ export function useDigest(opts: UseDigestOptions): UseDigest {
     }, [groupOf])
 
     const loadByIds = React.useCallback(async (iids: number[]) => {
-        const fetched = await itemsApi.byIds(iids)
+        const [fetched, marked] = await Promise.all([
+            itemsApi.byIds(iids),
+            downvotesApi.marked(iids),
+        ])
         if (cancelledRef.current) return
+        setDownvoted(new Set(marked))
         // Backend returns rows unordered; restore the picked sequence. total /
         // remaining derive from what actually came back, so a deleted source
         // shrinks the digest instead of leaving phantom slots.
@@ -207,6 +222,27 @@ export function useDigest(opts: UseDigestOptions): UseDigest {
         [items, onAfterMutate]
     )
 
+    const onToggleDownvote = React.useCallback(
+        async (item: Item) => {
+            const next = !downvoted.has(item.iid)
+            const apply = (on: boolean) =>
+                setDownvoted(prev => {
+                    const s = new Set(prev)
+                    if (on) s.add(item.iid)
+                    else s.delete(item.iid)
+                    return s
+                })
+            apply(next)
+            try {
+                await downvotesApi.set(item.iid, next)
+            } catch (e) {
+                apply(!next)
+                console.error("[useDigest] downvote failed", e)
+            }
+        },
+        [downvoted]
+    )
+
     const onToggleRead = React.useCallback(async () => {
         if (selectedItem) await onToggleReadItem(selectedItem)
     }, [selectedItem, onToggleReadItem])
@@ -232,6 +268,8 @@ export function useDigest(opts: UseDigestOptions): UseDigest {
         onSetHiddenItem,
         onToggleRead,
         onToggleStar,
+        downvoted,
+        onToggleDownvote,
         regenerate,
     }
 }

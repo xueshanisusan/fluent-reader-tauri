@@ -245,3 +245,47 @@ pub async fn items_unread_counts(
 ) -> Result<Vec<UnreadCount>, String> {
     repo::items::unread_counts(&state.pool).await.map_err(err)
 }
+
+fn downvote_db(e: sqlx::Error) -> DownvoteError {
+    DownvoteError::Db { message: e.to_string() }
+}
+
+#[tauri::command]
+pub async fn downvotes_set(
+    state: State<'_, AppState>,
+    iid: i64,
+    downvoted: bool,
+) -> Result<(), DownvoteError> {
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0);
+    let found = repo::downvotes::set(&state.pool, iid, downvoted, now_ms)
+        .await
+        .map_err(downvote_db)?;
+    if found {
+        Ok(())
+    } else {
+        Err(DownvoteError::ItemNotFound { iid })
+    }
+}
+
+#[tauri::command]
+pub async fn downvotes_marked(
+    state: State<'_, AppState>,
+    ids: Vec<i64>,
+) -> Result<Vec<i64>, DownvoteError> {
+    repo::downvotes::marked(&state.pool, &ids)
+        .await
+        .map_err(downvote_db)
+}
+
+#[tauri::command]
+pub async fn downvotes_stats(
+    state: State<'_, AppState>,
+    since_ms: i64,
+) -> Result<Vec<DownvoteStat>, DownvoteError> {
+    repo::downvotes::stats(&state.pool, since_ms)
+        .await
+        .map_err(downvote_db)
+}

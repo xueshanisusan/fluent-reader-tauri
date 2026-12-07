@@ -42,6 +42,13 @@
     color: var(--text-muted);
 }
 
+/* Negative margin keeps a 24px control from making the 16px line taller. */
+.action {
+    display: flex;
+    flex-shrink: 0;
+    margin: -4px 4px;
+}
+
 .unread,
 .starred {
     display: block;

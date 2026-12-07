@@ -7,6 +7,7 @@ import {
 } from "../../scripts/settings-bridge"
 import { ItemList, type SourceMeta } from "./ItemList"
 import { ArticleOverlay } from "./ArticleOverlay"
+import { DownvoteButton } from "./DownvoteButton"
 import { openDigestLink, type UseDigest } from "./useDigest"
 import layout from "./layout.module.css"
 import styles from "./DigestView.module.css"
@@ -78,6 +79,12 @@ export function DigestView(props: DigestViewProps): React.ReactElement {
                     // Fade already-read items so the remaining picks stand out.
                     listViewConfigs={ViewConfigs.ShowCover | ViewConfigs.FadeRead}
                     onSelect={digest.onOpenItem}
+                    renderAction={item => (
+                        <DownvoteButton
+                            active={digest.downvoted.has(item.iid)}
+                            onToggle={() => void digest.onToggleDownvote(item)}
+                        />
+                    )}
                 />
             )}
             {selectedItem && (
@@ -96,6 +103,10 @@ export function DigestView(props: DigestViewProps): React.ReactElement {
                             selectedItem,
                             !selectedItem.hidden
                         )
+                    }
+                    downvoted={digest.downvoted.has(selectedItem.iid)}
+                    onToggleDownvote={() =>
+                        void digest.onToggleDownvote(selectedItem)
                     }
                     onOpenInBrowser={() => openDigestLink(selectedItem.link)}
                     onLink={openDigestLink}

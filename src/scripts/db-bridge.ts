@@ -140,6 +140,17 @@ export type HideError = { kind: "db"; message: string };
 
 export type DigestError = { kind: "db"; message: string };
 
+export type DownvoteError =
+  | { kind: "db"; message: string }
+  | { kind: "itemNotFound"; iid: number };
+
+export interface DownvoteStat {
+  sourceId: number;
+  sourceName: string;
+  groupName: string | null;
+  count: number;
+}
+
 export interface BackfillSummary {
   scanned: number;
   updated: number;
@@ -223,4 +234,13 @@ export const items = {
     invoke<void>("items_set_hidden", { iid, hidden }),
   unreadCounts: () => invoke<UnreadCount[]>("items_unread_counts"),
   backfillThumbs: () => invoke<BackfillSummary>("items_backfill_thumbs"),
+};
+
+export const downvotes = {
+  set: (iid: number, downvoted: boolean) =>
+    invoke<void>("downvotes_set", { iid, downvoted }),
+  // The subset of `ids` that is currently downvoted.
+  marked: (ids: number[]) => invoke<number[]>("downvotes_marked", { ids }),
+  stats: (sinceMs: number) =>
+    invoke<DownvoteStat[]>("downvotes_stats", { sinceMs }),
 };

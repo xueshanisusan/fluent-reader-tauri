@@ -52,6 +52,8 @@ export interface ArticleOverlayProps {
     onToggleRead: () => void
     onToggleStar: () => void
     onToggleHidden: () => void
+    downvoted?: boolean
+    onToggleDownvote?: () => void
     onOpenInBrowser: () => void
     onLink: (url: string) => void
     onKey: (key: string) => void
@@ -77,6 +79,8 @@ export function ArticleOverlay(props: ArticleOverlayProps): React.ReactElement {
         onToggleRead,
         onToggleStar,
         onToggleHidden,
+        downvoted,
+        onToggleDownvote,
         onOpenInBrowser,
         onLink,
         onKey,
@@ -318,6 +322,8 @@ export function ArticleOverlay(props: ArticleOverlayProps): React.ReactElement {
                     onToggleRead={onToggleRead}
                     onToggleStar={onToggleStar}
                     onToggleHidden={onToggleHidden}
+                    downvoted={downvoted}
+                    onToggleDownvote={onToggleDownvote}
                     onOpenInBrowser={onOpenInBrowser}
                     onClose={onClose}
                     translateEnabled={translateEnabled}
